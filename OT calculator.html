@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OT calculator</title>
+<meta name="claude:search" content="An overtime and OT wage calculator. Paste a text message of dates and clock-in and clock-out times to get overtime minutes, hours and pay in ringgit, with monthly totals, editable times and copy to Excel. A timesheet tool.">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef2fb;--card:#fff;--ink:#111a33;--soft:#3f4a68;--line:#cbd5ee;--accent:#1e4fc2;--on:#fff;--tint:#e2e9fb;--warn:#8a4200;--wbg:#fff0d6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0e1322;--card:#182036;--ink:#eef2ff;--soft:#bcc7e6;--line:#313d62;--accent:#93b4ff;--on:#0a1638;--tint:#222d4d;--warn:#ffc078;--wbg:#3d2c12}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0e1322;--card:#182036;--ink:#eef2ff;--soft:#bcc7e6;--line:#313d62;--accent:#93b4ff;--on:#0a1638;--tint:#222d4d;--warn:#ffc078;--wbg:#3d2c12}
+*{box-sizing:border-box}
+html{font-size:108%}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1.05rem/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+main{max-width:62rem;margin:auto;padding:1.5rem 1rem 3rem}
+h1{margin:0 0 1rem;font-size:2rem;color:var(--accent)}
+details,main>p{background:var(--card);border:1px solid var(--line);border-radius:1rem;padding:1rem;margin:0 0 1rem}
+summary{cursor:pointer;font-weight:600}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:.8rem;margin-top:1rem}
+label{font-size:1rem;color:var(--soft)}
+input,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:.5rem;padding:.4rem .5rem}
+.set input,textarea{display:block;width:100%;margin-top:.25rem}
+input[type=checkbox]{width:1.5rem;height:1.5rem;accent-color:var(--accent);vertical-align:middle}
+textarea{height:9rem}
+.scroll{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:1rem;margin:.75rem 0 1rem}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{background:var(--tint);color:var(--accent);font-size:1rem}
+th,td{padding:.55rem .4rem;text-align:left;white-space:nowrap;border-bottom:1px solid var(--line)}
+#total>div{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;background:var(--card);border:3px solid var(--accent);border-radius:1rem;padding:1rem;margin-bottom:.8rem}
+#total h3,#total .big{grid-column:1/-1;margin:0}
+#total div div{background:var(--tint);border-radius:.7rem;padding:.7rem}
+#total span{display:block}
+#total strong{font-size:1.7rem}
+#total div .big{background:var(--accent);color:var(--on)}
+#total .big strong{font-size:2.3rem}
+button{font:inherit;font-weight:600;padding:.7rem 1.3rem;border:0;border-radius:2rem;background:var(--accent);color:var(--on);cursor:pointer}
+#total{background:none;border:0;padding:0}
+.warn{color:var(--warn);white-space:pre-wrap}
+td .warn{display:block;width:max-content;margin-top:.45rem;padding:.3rem .75rem;border-radius:1rem;background:var(--wbg);font-size:.95rem;white-space:nowrap}
+tr.sum td{background:var(--tint);font-weight:700;border-top:3px solid var(--accent)}
+td{vertical-align:top}
+td:first-child{font-weight:700}
+td:first-child div{font-weight:400}
+td input[type=time]{padding:.3rem}
+@media (max-width:760px){
+thead{display:none}
+table,tbody{display:block}
+tr{display:grid;grid-template-columns:1fr 1fr;border-bottom:3px solid var(--line);padding:.4rem}
+td{border:0;white-space:normal}
+td:first-child{grid-column:1/-1;font-weight:700}
+td::before{content:attr(data-l);display:block;font-size:.85rem;font-weight:400;color:var(--soft)}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>OT calculator</h1>
+<details>
+<summary>How to use (user manual)</summary>
+<ol>
+<li>Paste the message in the big box, one day per line. Write the date as day/month.</li>
+<li>Check the table. A tick means the time you entered is used. No tick means the normal working time is used.</li>
+<li>A <b>⚠</b> alert means the time is only a little early or late, so it starts without a tick. Tick it if it should count as OT.</li>
+<li>If a time is wrong, tap it and change it.</li>
+<li>Read the total at the bottom: OT hours, OT pay and total pay.</li>
+<li>Press <b>Copy summary for Excel</b> (OT days only) or <b>Copy log for Excel</b> (every day of the month).</li>
+</ol>
+</details>
+<details>
+<summary>Settings (salary, rate and working hours)</summary>
+<div class="set">
+<label>Monthly salary (RM)<input id="sal" type="number" min="0" step="0.01" value="1500"></label>
+<label>Hourly rate (RM)<input id="rate" type="number" step="0.01" value="7.21"></label>
+<label>OT multiplier<input id="mult" type="number" step="0.1" value="1.5"></label>
+<label>Weekday start<input id="ws" type="time" value="08:30"></label>
+<label>Weekday end<input id="we" type="time" value="17:30"></label>
+<label>Saturday start<input id="ss" type="time" value="08:30"></label>
+<label>Saturday end<input id="se" type="time" value="17:00"></label>
+<label>Alert: early clock-in (mins)<input id="ea" type="number" min="0" value="30"></label>
+<label>Alert: late clock-out (mins)<input id="la" type="number" min="0" value="30"></label>
+</div>
+</details>
+<p><label for="msg">Paste the message (day/month). Sunday counts fully as OT.</label>
+<textarea id="msg" placeholder="4/11 8:26am 12:40am&#10;5/11 8:22am 7:14pm"></textarea></p>
+
+<div class="scroll"><table><thead><tr><th>Date</th><th>Start</th><th>End</th><th>OT mins</th><th>OT hours</th><th>OT wage</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p id="total"></p>
+<p class="warn" id="skip"></p>
+<button id="copy">Copy summary for Excel</button>
+<button id="copylog">Copy log for Excel</button>
+<textarea id="out" hidden readonly></textarea>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const ids=["ea","la","sal","rate","mult","ws","we","ss","se","msg"];
+try{const s=JSON.parse(localStorage.getItem("ot")||"{}");ids.forEach(i=>{if(s[i]!=null&&s[i]!=="")$(i).value=s[i]});if(!s.sal)$("rate").value=($("sal").value/26/8).toFixed(2)}catch{}
+const timeRe=/(?<!\d)(?:(\d{1,2})\s*[:.]\s*(\d{2})(?:\s*([ap])\.?(?:m\.?)?(?![a-z]))?|(\d{1,2})\s*([ap])\.?m\.?)/gi;
+const mins=v=>{const [h,m]=v.split(":").map(Number);return h*60+m};
+const hhmm=n=>String(Math.floor(n/60)%24).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
+let entries=[],copyText="",copyHtml="";
+function build(blocks){
+ const head=["Date","Day","Start Time","End Time","OT (Mins)","OT (Hours)","OT Wage"],wide=[120,130,120,120,110,110,130];
+ const formats=["dd\\/mm\\/yyyy","\\@","hh:mm AM/PM","hh:mm AM/PM","0","0.000",'\\0022RM\\0022 \\#\\,\\#\\#0\\.000'];
+ const row=(cells,style)=>"<tr>"+cells.map((c,i)=>`<td style='${style};text-align:center;vertical-align:middle;mso-number-format:"${formats[i].replace(/"/g,"")}"'>${c}</td>`).join("")+"</tr>";
+ let html="",text=[];
+ for(const rows of blocks.values()){
+  const hours=rows.reduce((a,r)=>a+r.hours,0).toFixed(3),wage="RM "+rows.reduce((a,r)=>a+r.wage,0).toFixed(3);
+  const total=["","","","","",hours,wage];
+  html+="<table style='border-collapse:collapse'>"+wide.map(w=>`<col width="${w}">`).join("")
+   +row(head,"background:#1f2937;color:#ffffff;font-weight:bold;font-size:12pt")
+   +rows.map((r,n)=>row(r.c,`font-size:12pt;color:#000000;background:${n%2?"#ffffff":"#f3f4f6"}`)).join("")
+   +row(total,"background:#d9ead3;color:#000000;font-weight:bold;font-size:14pt")+"</table><br>";
+  text.push(head.join("\t"),...rows.map(r=>r.c.join("\t")),total.join("\t"),"");
+ }
+ copyHtml=html;copyText=text.join("\n");
+}
+function parse(){
+ const map=new Map(),bad=[],now=new Date();
+ for(const line of $("msg").value.split("\n")){
+  if(!line.trim())continue;
+  const m=line.match(/(?<![\d:.])(\d{1,2})\s*[\/-]\s*(\d{1,2})(?:[\/-](\d{4}|\d{2}))?(?![\d:])/);
+  if(!m){bad.push(line);continue}
+  let y=m[3]?+m[3]%100+2000:now.getFullYear();
+  let date=new Date(y,m[2]-1,+m[1]);
+  if(!m[3]&&date>now)date=new Date(--y,m[2]-1,+m[1]);
+  const t=[...line.replace(m[0]," ").matchAll(timeRe)].map(x=>{
+   let h=+(x[1]??x[4]);const n=+(x[2]??0),ap=(x[3]??x[5]??"").toLowerCase();
+   if(n>59||h>23||(ap&&(h<1||h>12)))return null;
+   if(ap)h=h%12+(ap==="p"?12:0);
+   return h*60+n;
+  }).filter(x=>x!==null);
+  if(date.getDate()!==+m[1]||!t.length){bad.push(line);continue}
+  const day=date.getDay(),std=day===6?[mins($("ss").value),mins($("se").value)]:[mins($("ws").value),mins($("we").value)];
+  let [a,b]=t,note="";
+  if(t.length===1){
+   if(day===0){b=null;note="Sunday: add the other time"}
+   else if(a<std[0]){b=std[1];note="end time filled in"}
+   else{b=a;a=std[0];note=b>std[1]?"start filled in, please check":"start filled in"}
+  }
+  if(map.has(+date))note="later line used";
+  map.set(+date,{date,a,b,note});
+ }
+ entries=[...map.values()].sort((x,y)=>x.date-y.date);
+ $("skip").textContent=bad.length?"Could not read:\n"+bad.join("\n"):"";
+}
+function near(e,k){
+ const day=e.date.getDay();
+ if(day===0||e[k]===null)return 0;
+ const std=mins($((day===6?{a:"ss",b:"se"}:{a:"ws",b:"we"})[k]).value);
+ const diff=k==="a"?std-e.a:(e.a!==null&&e.b<e.a?e.b+1440:e.b)-std;
+ return diff>0&&diff<=+$(k==="a"?"ea":"la").value?diff:0;
+}
+function eff(e){
+ const d=e.date.getDay(),std=d===0?[null,null]:[mins($(d===6?"ss":"ws").value),mins($(d===6?"se":"we").value)];
+ return[(e.useA??!near(e,"a"))?e.a:std[0],(e.useB??!near(e,"b"))?e.b:std[1]];
+}
+function calc(e){
+ const [a,b]=eff(e);
+ if(a===null||b===null)return 0;
+ const end=b<a?b+1440:b,day=e.date.getDay();
+ if(day===0)return end-a;
+ const s=mins($(day===6?"ss":"ws").value),f=mins($(day===6?"se":"we").value);
+ return Math.max(0,s-a)+Math.max(0,end-f);
+}
+function draw(){
+ const months=new Map();
+ $("rows").replaceChildren();
+ for(const e of entries){
+  const ot=calc(e),hours=Math.round(ot/60*1000)/1000,wage=Math.round(hours*$("rate").value*$("mult").value*1000)/1000;
+  const key=e.date.toLocaleDateString("en-GB",{month:"long",year:"numeric"});
+  const sum=months.get(key)||[0,0];sum[0]+=hours;sum[1]+=wage;months.set(key,sum);
+  
+  const d=e.date.toLocaleDateString("en-GB"),w=e.date.toLocaleDateString("en-US",{weekday:"long"});
+  const tr=$("rows").insertRow();
+  const dc=tr.insertCell(),dd=document.createElement("div");
+  dc.textContent=d;dd.textContent=w;dc.append(dd);
+  ["a","b"].forEach(k=>{
+   const i=document.createElement("input");i.type="time";i.value=e[k]===null?"":hhmm(e[k]);
+   i.setAttribute("aria-label",(k==="a"?"Start ":"End ")+d);
+   const u=k==="a"?"useA":"useB",c=document.createElement("input");
+   c.type="checkbox";c.checked=e[u]??!near(e,k);c.setAttribute("aria-label","Use this "+(k==="a"?"start":"end")+" time for "+d);
+   c.onchange=()=>{e[u]=c.checked;draw()};
+   i.onchange=()=>{e[k]=i.value?mins(i.value):null;e[u]=!!i.value;e.note="edited";draw()};
+   const td=tr.insertCell();td.append(c," ",i);
+   const diff=near(e,k);
+   if(diff){
+    const s=document.createElement("span");s.className="warn";
+     s.textContent=` ⚠ ${diff} min ${k==="a"?"early":"late"}`;td.append(s);
+   }
+  });
+  [ot,hours.toFixed(3),"RM "+wage.toFixed(3)].forEach(v=>tr.insertCell().textContent=v);
+  const [x,y]=eff(e);
+  ["Date","Start","End","OT mins","OT hours","OT wage"].forEach((l,n)=>tr.cells[n].dataset.l=l);
+  
+ }
+ if(entries.length){
+  const sums=[...months.values()],tr=$("rows").insertRow();tr.className="sum";
+  ["Total",entries.reduce((a,e)=>a+calc(e),0),sums.reduce((a,v)=>a+v[0],0).toFixed(3),"RM "+sums.reduce((a,v)=>a+v[1],0).toFixed(3)].forEach((v,n)=>{const c=tr.insertCell();c.textContent=v;if(!n)c.colSpan=3;else c.dataset.l=["OT mins","OT hours","OT wage"][n-1]});
+ }
+ $("total").replaceChildren(...[...months].map(([k,[h,r]])=>{const card=document.createElement("div"),sal=+$("sal").value;
+  const add=(label,value,cls)=>{const x=document.createElement("div");x.className=cls||"";const s=document.createElement("span"),b=document.createElement("strong");s.textContent=label;b.textContent=value;x.append(s,b);card.append(x)};
+  const h3=document.createElement("h3");h3.textContent=k;card.append(h3);
+  add("OT hours",h.toFixed(3));add("OT pay","RM "+r.toFixed(2));
+  if(sal)add("Total pay (salary + OT)","RM "+(sal+r).toFixed(2),"big");
+  return card}));
+ 
+ $("out").hidden=true;
+}
+const save=()=>{try{localStorage.setItem("ot",JSON.stringify(Object.fromEntries(ids.map(i=>[i,$(i).value]))))}catch{}};
+ids.forEach(i=>$(i).addEventListener("input",()=>{if(i==="sal"&&$("sal").value)$("rate").value=($("sal").value/26/8).toFixed(2);if(!["ea","la","sal","rate","mult"].includes(i))parse();save();draw()}));
+
+function rowData(e){
+ const [x,y]=eff(e),ot=calc(e),hours=Math.round(ot/60*1000)/1000,wage=Math.round(hours*$("rate").value*$("mult").value*1000)/1000;
+ const t=v=>{if(v===null)return "";const h=Math.floor(v/60)%24;return `${String(h%12||12).padStart(2,"0")}:${String(v%60).padStart(2,"0")} ${h<12?"AM":"PM"}`};
+ return{c:[e.date.toLocaleDateString("en-GB"),e.date.toLocaleDateString("en-US",{weekday:"long"}),t(x),t(y),ot?String(ot):"",ot?hours.toFixed(3):"",ot?"RM "+wage.toFixed(3):""],hours,wage};
+}
+function blocksFor(full){
+ const months=new Map(),blocks=new Map();
+ for(const e of entries){
+  const k=e.date.getFullYear()*12+e.date.getMonth();
+  if(!months.has(k))months.set(k,new Map());
+  months.get(k).set(e.date.getDate(),e);
+ }
+ for(const [k,days] of months){
+  const y=Math.floor(k/12),m=k%12,rows=[];
+  for(let d=1;d<=new Date(y,m+1,0).getDate();d++){
+   const e=days.get(d);
+   if(full)rows.push(rowData(e||{date:new Date(y,m,d),a:null,b:null,useA:false,useB:false}));
+   else if(e&&calc(e))rows.push(rowData(e));
+  }
+  if(rows.length)blocks.set(k,rows);
+ }
+ return blocks;
+}
+function copy(id,label,full){
+ build(blocksFor(full));
+ let done=false;
+ const put=e=>{e.clipboardData.setData("text/html",copyHtml);e.clipboardData.setData("text/plain",copyText);e.preventDefault();done=true};
+ document.addEventListener("copy",put);document.execCommand("copy");document.removeEventListener("copy",put);
+ if(done)$(id).textContent="Copied";
+ else{$("out").value=copyText;$("out").hidden=false;$("out").select();$(id).textContent="Select and copy the text below"}
+ setTimeout(()=>$(id).textContent=label,3000);
+}
+$("copy").onclick=()=>copy("copy","Copy summary for Excel",false);
+$("copylog").onclick=()=>copy("copylog","Copy log for Excel",true);
+parse();draw();
+</script>
+</body>
+</html>
